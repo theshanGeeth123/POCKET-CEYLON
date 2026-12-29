@@ -3,7 +3,7 @@
 // Colours and vertical exaggeration are illustrative. Routing never reads this mesh.
 import { get, classic, areas } from './catalog.js'
 import { blend, clamp, random } from '../world/math.js'
-import { reset, tri, quad, cone, house } from './forms.js'
+import { reset, tri, quad, cone, house, tower } from './forms.js'
 import { landmark, pack, subject } from './models.js'
 const icons = {
   ...classic,
@@ -206,9 +206,17 @@ export function raisedAtlas(route, oldRoute, nodes, selected, data) {
     row.tip = anchor
     row.radius = size
   }
-  // Small groups of trees and rooflines are scenic decoration.
+  // Small groups of trees, urban towers (near Colombo metro), and rooflines are scenic decoration.
+  const colomboArea = areas.colombo ? pt(areas.colombo.x, areas.colombo.y) : null
   for (const [x, y, z] of surface) {
     if (keep.some(([a, b, r]) => Math.hypot(x - a, y - b) < r * 1.55)) continue
+    const nearColombo = colomboArea && Math.hypot(x - colomboArea[0], y - colomboArea[1]) < 0.75
+    if (nearColombo) {
+      if (rand() < 0.72) {
+        tower(x, y, z - 0.03, 0.11, 0.09, 0.14 + rand() * 0.24, rand() * 1.57, 0x355c70, 0xdbe3e6)
+      }
+      continue
+    }
     if (rand() < 0.08) {
       house(x, y, z - 0.035, 0.125, 0.085, 0.096, rand(), 0xd4693e, 0xffedbb)
     } else {

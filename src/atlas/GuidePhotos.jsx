@@ -8,6 +8,7 @@ import { Art } from './UI.jsx'
 // Neither a filename, EXIF tags, nor source coordinates enter the itinerary.
 async function readPhoto(file) {
   if (!file) return
+  if (file.size > 15 * 1024 * 1024) throw Error('size')
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw Error('format')
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
   try {

@@ -301,6 +301,8 @@ export function validate(raw) {
     throw Error('Invalid trip file')
   let t = fresh()
   for (let k of Object.keys(t)) if (typeof t[k] === typeof raw[k]) t[k] = raw[k]
+  t.note = String(t.note || '').slice(0, 10000)
+  t.interest = String(t.interest || '').slice(0, 40)
   for (let [v, mn, mx] of [
     [t.budget, 0, 10080],
     [t.days, 1, 31],
@@ -325,7 +327,7 @@ export function validate(raw) {
       note: String(s.note || '').slice(0, 3000),
       locked: s.locked === true,
       via: s.via === true,
-      uid: typeof s.uid === 'string' ? s.uid : uid(),
+      uid: typeof s.uid === 'string' && s.uid.length > 0 && s.uid.length <= 64 ? s.uid : uid(),
     })
   })
   if (new Set(t.stops.map((s) => s.uid)).size !== t.stops.length) throw Error('Duplicate visit ID')

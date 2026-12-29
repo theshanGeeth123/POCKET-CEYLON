@@ -151,8 +151,13 @@ fs.writeFileSync('reports/scenes.json', JSON.stringify(ledger))
 console.log(misses, 'scenes without an in-frame initial anchor')
 if (bad) throw Error('Duplicate scene geometry')
 fs.writeFileSync('src/atlas/registry.json', JSON.stringify(reg))
+const safeCsvCell = (v) => {
+  const s = String(v ?? '')
+  const neutralized = /^[=+\-@\t\r]/.test(s) ? "'" + s : s
+  return '"' + neutralized.replaceAll('"', '""') + '"'
+}
 fs.writeFileSync(
   'reports/models.csv',
-  '\ufeff' + rows.map((r) => r.map((s) => '"' + String(s).replaceAll('"', '""') + '"').join(',')).join('\n'),
+  '\ufeff' + rows.map((r) => r.map((s) => safeCsvCell(s)).join(',')).join('\n'),
 )
 console.log(rows.length - 1, 'scenes', bad, 'shared signatures')

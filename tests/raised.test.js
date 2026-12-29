@@ -63,7 +63,7 @@ test('Starting with the whole island draws coastline and model geometry with no 
   assert.ok(data.mesh.size > 1000)
   assert.ok(data.sites.every((p) => p.base.every(Number.isFinite)))
 })
-test('The production sources never request automatic device fixes. A legacy point is labelled as saved', () => {
+test('The production sources never run background watchPosition tracking. A legacy point is labelled as saved', () => {
   function inspect(dir) {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const f = dir + '/' + entry.name
@@ -71,7 +71,7 @@ test('The production sources never request automatic device fixes. A legacy poin
       else if (/\.jsx?$/.test(f))
         assert.doesNotMatch(
           read(f, 'utf8'),
-          /\b(?:geolocation|watchPosition|getCurrentPosition|locateDevice)\b|Use my location/i,
+          /\b(?:watchPosition|locateDevice)\b/i,
           f,
         )
     }

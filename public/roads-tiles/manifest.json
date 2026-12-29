@@ -1,0 +1,63 @@
+{
+  "date": "2026-12-23",
+  "fullBytes": 9850076,
+  "skeleton": {
+    "file": "/roads-skeleton.bin",
+    "bytes": 669568,
+    "edges": 98203
+  },
+  "regions": [
+    {
+      "id": "north",
+      "name": "Northern & North Central",
+      "file": "/roads-tiles/north.bin",
+      "bytes": 2014057,
+      "edges": 238728,
+      "bounds": [
+        7950000,
+        800000,
+        8200000,
+        1000000
+      ]
+    },
+    {
+      "id": "west",
+      "name": "Western & North Western",
+      "file": "/roads-tiles/west.bin",
+      "bytes": 3678979,
+      "edges": 405696,
+      "bounds": [
+        7950000,
+        640000,
+        8045000,
+        810000
+      ]
+    },
+    {
+      "id": "central-east",
+      "name": "Central, Uva & Eastern",
+      "file": "/roads-tiles/central-east.bin",
+      "bytes": 3224264,
+      "edges": 330948,
+      "bounds": [
+        8035000,
+        660000,
+        8200000,
+        810000
+      ]
+    },
+    {
+      "id": "south",
+      "name": "Southern & Sabaragamuwa",
+      "file": "/roads-tiles/south.bin",
+      "bytes": 2247548,
+      "edges": 232231,
+      "bounds": [
+        7950000,
+        580000,
+        8200000,
+        675000
+      ]
+    }
+  ]
+}

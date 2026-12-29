@@ -752,12 +752,17 @@ function StopList() {
                 </span>
               </button>
               <button
+                type="button"
+                aria-label={s.locked ? 'Unlock stop' : 'Lock stop'}
+                aria-pressed={s.locked}
                 title={s.locked ? 'Unlock stop' : 'Lock stop'}
                 onClick={() => setStop(i, { locked: !s.locked })}
               >
                 {s.locked ? <LockKeyhole size={17} /> : <LockKeyholeOpen size={17} />}
               </button>
               <button
+                type="button"
+                aria-label="Remove stop"
                 title="Remove stop"
                 disabled={s.locked}
                 onClick={() => edit({ stops: r.stops.filter((q) => q !== s) })}
@@ -912,7 +917,19 @@ function Suggestions() {
         <p className="idea">{story(q.p, areas[q.p.area], []).split(/(?<=\.) /)[0]}</p>
         <div className="why">
           <strong>+{duration(q.total)}</strong> · {duration(q.extra)} extra {r.walk ? 'walk' : 'drive'} ·{' '}
-          {q.access} min access · {q.p.visit} min visit
+          {(() => {
+            const fromOrigin = r.from && get(r.from) ? travel(get(r.from), q.p) / 1000 : null
+            const walkAccessMin = Math.max(
+              1,
+              Math.round(Number.isFinite(q.walkingSeconds) ? q.walkingSeconds / 60 : (q.p.km || 0.5) * 12),
+            )
+            return (
+              <>
+                {fromOrigin != null ? `${fromOrigin.toFixed(1)} km from start · ` : ''}
+                {walkAccessMin} min walk · {q.p.visit} min visit
+              </>
+            )
+          })()}
         </div>
         <div className="sectionline">
           <button className="link" onClick={() => a.go({ page: 'plan', discovery: q.id, fly: a.motion })}>
@@ -1702,7 +1719,13 @@ function Directions({ r, i }) {
       target="_blank"
       rel="noreferrer"
       onClick={(e) => {
-        if (!confirm('Send both road points for this leg to Google Maps?')) e.preventDefault()
+        const aPt = leg?.a || pts[i],
+          bPt = leg?.b || pts[i + 1]
+        const hasPrivate = Boolean(aPt?.custom || aPt?.streetRef || bPt?.custom || bPt?.streetRef)
+        const msg = hasPrivate
+          ? 'Privacy notice: This leg includes a private or dropped pin. Send both coordinates to Google Maps?'
+          : 'Send both road points for this leg to Google Maps?'
+        if (!confirm(msg)) e.preventDefault()
       }}
       href={
         'https://www.google.com/maps/dir/?api=1&origin=' +

@@ -198,9 +198,13 @@ function software(canvas, land) {
 }
 export async function getRenderer(canvas, land) {
   const context = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: false })
-  if (context) {
-    const { gpu } = await import('./webgl.js')
-    return gpu(canvas, context, land)
+  if (context && !context.isContextLost?.() && context.getContextAttributes?.()) {
+    try {
+      const { gpu } = await import('./webgl.js')
+      return gpu(canvas, context, land)
+    } catch {
+      // Fall back to software renderer if WebGL initialization fails
+    }
   }
   return software(canvas, land)
 }

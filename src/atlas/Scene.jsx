@@ -1,5 +1,6 @@
 import { studyThumb } from './nature.js'
 import { labelPool, sightFrame, islandSites, detailScale } from './zoom.js'
+import { createAdaptivePacer, expDamp } from '../perf/frameScheduler.js'
 import { shift } from '../world/camera.js'
 import { bindMapInput } from '../world/input.js'
 import React, { useRef, useState, useEffect } from 'react'
@@ -137,14 +138,9 @@ export default function Scene({
       dest = null
     }
     function zoom(n, px = w * 0.5, py = cy()) {
-      if (!planner && !island) {
-        dest = null
-        cam.scale = clamp(cam.scale * n, 0.58, 3.8)
-        dirty = true
-        return
-      }
+      dest = null
       const prev = cam.scale
-      cam.scale = clamp(prev * n, 0.58, island ? 9 : 5)
+      cam.scale = clamp(prev * n, 0.58, island ? 9 : planner ? 5 : 3.8)
       pan((px - w * 0.5) * (1 - cam.scale / prev), (py - cy()) * (1 - cam.scale / prev))
     }
     op.current = {
@@ -196,12 +192,22 @@ export default function Scene({
       webglcontextlost: () => opts.current.failed(),
     }
     for (let [k, f] of Object.entries(ev)) canvas.addEventListener(k, f, { passive: false })
+    let pacer = null
     function animate(t) {
       if (dead) return
       frame = requestAnimationFrame(animate)
-      if (!w || !h || document.hidden || t - old < (island ? 32 : 15)) return
+      if (!w || !h || document.hidden) {
+        pacer?.reset()
+        return
+      }
+      if (!pacer) pacer = createAdaptivePacer({ isCpu: gfx?.name !== 'WebGL 2' })
       const o = opts.current
-      if (o.motion) clock += Math.min(0.05, (t - old) / 1000)
+      const isActive = Boolean(dest || dirty || (project && o.position))
+      const paced = pacer.beginFrame(t, { active: isActive, dirty })
+      if (!paced.shouldRender) return
+      const dt = paced.dt
+      const drawStart = performance.now()
+      if (o.motion) clock += Math.min(0.05, dt)
       old = t
       if (last !== o.selected) {
         if (typeof last !== 'symbol') dragged = false
@@ -232,9 +238,10 @@ export default function Scene({
         dest = { ...home, x: car[0] * 0.9, y: car[1] * 0.9, z: car[2], scale: 1.95, pitch: 0.68 }
       if (dest) {
         let done = true
+        const step = o.motion ? expDamp(8.2, dt) : 1
         for (let key in dest) {
           let d = dest[key] - cam[key]
-          cam[key] += d * (o.motion ? 0.13 : 1)
+          cam[key] += d * step
           if (Math.abs(d) > 0.002) done = false
         }
         if (done) dest = null
@@ -257,7 +264,8 @@ export default function Scene({
         cy: cy(),
       })
       if (dirty || (island && o.motion)) {
-        const d = Math.min(gfx.name === 'WebGL 2' ? 2 : 1.35, devicePixelRatio || 1)
+        const baseD = Math.min(gfx.name === 'WebGL 2' ? 2.25 : 1.35, devicePixelRatio || 1)
+        const d = Math.max(0.75, baseD * paced.dprScale)
         gfx.draw(
           V,
           animateLife ? animateLife(clock, cam.scale) : [],
@@ -267,6 +275,7 @@ export default function Scene({
           d,
           dirty,
         )
+        pacer.endFrame(performance.now() - drawStart, { active: isActive })
         canvas.dataset.yaw = cam.yaw.toFixed(4)
         canvas.dataset.pitch = cam.pitch.toFixed(4)
         canvas.dataset.zoom = cam.scale.toFixed(3)

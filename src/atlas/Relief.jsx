@@ -61,7 +61,19 @@ function fit(terrain, w, h, hasCard) {
   )
   const layerX = (freeLeft + w - (portrait ? 24 : 10)) * 0.5
   const layerY = (safeTop + h - bottom) * 0.5
-  return { ...angle, scale, layerX, layerY, ox: -(west + east) * 0.5, oy: -(north + south) * 0.5 }
+  let minX = Infinity,
+    maxX = -Infinity,
+    minY = Infinity,
+    maxY = -Infinity
+  for (const p of pts) {
+    minX = Math.min(minX, p[0])
+    maxX = Math.max(maxX, p[0])
+    minY = Math.min(minY, p[1])
+    maxY = Math.max(maxY, p[1])
+  }
+  const wx = Number.isFinite(minX) ? (minX + maxX) * 0.5 : 0
+  const wy = Number.isFinite(minY) ? (minY + maxY) * 0.5 : 0
+  return { ...angle, scale, layerX, layerY, wx, wy, ox: -(west + east) * 0.5, oy: -(north + south) * 0.5 }
 }
 function drawSurface(el, w, h, d) {
   const c = el.getContext('2d')
@@ -223,7 +235,7 @@ function layout(c, V, w, h, layer, model, opts) {
   }
   return occupied
 }
-const start = () => ({ spin: 0, tilt: 0, zoom: 1, dx: 0, dy: 0 })
+const start = () => ({ spin: 0, tilt: 0, zoom: 1, tx: 0, ty: 0, dx: 0, dy: 0 })
 export default function Relief({
   planner = false,
   route,
@@ -313,6 +325,8 @@ export default function Relief({
       const base = fit(model, w, h, opts.card)
       if (restore) {
         cam = restoreFrame(manualFrame.current.frame, model, base, w, h)
+        cam.dx = 0
+        cam.dy = 0
         restore = false
       }
       const ride = opts.position && model.project(opts.position.x, opts.position.y)
@@ -320,11 +334,14 @@ export default function Relief({
       if (dirty || w !== lastW || h !== lastH || chase) {
         const zoom = cam.zoom * (chase ? 2.35 : 1),
           k = base.scale * zoom
-        const x = chase ? ride[0] : 0,
-          y = chase ? ride[1] : 0,
+        // World-space target pivot so rotating always orbits around the viewport center (not fixed origin 0,0,0)
+        const tx = cam.tx ?? 0,
+          ty = cam.ty ?? 0
+        const x = chase ? ride[0] : base.wx + tx,
+          y = chase ? ride[1] : base.wy + ty,
           z = chase ? ride[2] : 0
-        const cx = base.layerX + (chase ? 0 : k * base.ox) + cam.dx * w,
-          cy = base.layerY + (chase ? 0 : k * base.oy) + cam.dy * h
+        const cx = base.layerX + (chase ? 0 : (cam.dx || 0) * w),
+          cy = base.layerY + (chase ? 0 : (cam.dy || 0) * h)
         const V = viewOf({
           k,
           cx,
@@ -383,27 +400,38 @@ export default function Relief({
     function pan(dx, dy) {
       const w = root.clientWidth,
         h = root.clientHeight
-      if (!w || !h) return
-      const bound = 0.38 + 0.56 * cam.zoom
-      cam.dx = clamp(cam.dx + dx / w, -bound, bound)
-      cam.dy = clamp(cam.dy + dy / h, -bound, bound)
+      if (!w || !h || !model) return
+      const base = fit(model, w, h, config.current.card)
+      const k = base.scale * cam.zoom
+      const V = viewOf({
+        k,
+        cx: base.layerX,
+        cy: base.layerY,
+        x: base.wx + (cam.tx ?? 0),
+        y: base.wy + (cam.ty ?? 0),
+        z: 0,
+        yaw: base.yaw + cam.spin,
+        pitch: clamp(base.pitch + cam.tilt, 0.31, 1.49),
+      })
+      const bound = 9.5
+      cam.tx = clamp((cam.tx ?? 0) - (V.c * dx - (V.s * dy) / V.v) / k, -bound, bound)
+      cam.ty = clamp((cam.ty ?? 0) - (V.s * dx + (V.c * dy) / V.v) / k, -bound, bound)
+      cam.dx = 0
+      cam.dy = 0
       refresh()
     }
     const zoom = (n, px, py) => {
-      if (!planner) {
-        cam.zoom = clamp(cam.zoom * n, 0.52, 5)
-        refresh()
-        return
-      }
       const w = root.clientWidth,
         h = root.clientHeight
       if (!model || !w || !h) return
       const base = fit(model, w, h, config.current.card),
         prev = cam.zoom
-      cam.zoom = clamp(prev * n, 0.52, 13)
-      cam.dx = anchoredOffset(cam.dx * w, px ?? base.layerX, base.layerX, cam.zoom / prev) / w
-      cam.dy = anchoredOffset(cam.dy * h, py ?? base.layerY, base.layerY, cam.zoom / prev) / h
-      pan(0, 0)
+      const maxZoom = planner ? 13 : 5
+      cam.zoom = clamp(prev * n, 0.52, maxZoom)
+      const factor = cam.zoom / prev
+      const ax = px ?? base.layerX,
+        ay = py ?? base.layerY
+      pan((ax - base.layerX) * (1 - factor), (ay - base.layerY) * (1 - factor))
     }
     function reset() {
       setMove(planner)

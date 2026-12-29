@@ -1,0 +1,17 @@
+{
+  "name": "Pocket Ceylon — Sri Lanka Travel Atlas",
+  "short_name": "Pocket Ceylon",
+  "description": "Offline-first Sri Lanka trip planner with verified routes, regional biomes, and monsoon-smart itineraries.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#042833",
+  "theme_color": "#064351",
+  "icons": [
+    {
+      "src": "/symbol.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

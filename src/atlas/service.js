@@ -23,7 +23,11 @@ export function backdrop() {
 }
 export function loadRoads() {
   if (ready) return ready
-  ready = unzip('roads')
+  const isLite =
+    typeof document !== 'undefined' && document.documentElement.classList.contains('tier-lite')
+  const roadAsset = isLite ? 'roads-skeleton' : 'roads'
+  ready = unzip(roadAsset)
+    .catch(() => (isLite ? unzip('roads') : Promise.reject(Error('Missing roads data'))))
     .then(
       (raw) =>
         new Promise((resolve, reject) => {

@@ -15,8 +15,10 @@ import {
   tube,
   box,
   house,
+  tower,
   blob,
   palm,
+  palmyra,
 } from './forms.js'
 import { sin, cos, clamp, tint, random, blend, normal, cross, sub } from '../world/math.js'
 import { get, inArea, areas } from './catalog.js'
@@ -631,6 +633,52 @@ export function miniature(p, recipes, dem, quick = false) {
       (h[k + 25] * (1 - u + i) + h[k + 26] * (u - i)) * (v - j)
     )
   }
+const URBAN_IDS = new Set([
+  'colombo',
+  'dehiwala',
+  'srijayewardenepurakotte',
+  'wattala',
+  'moratuwa',
+  'negombo',
+  'kelaniya',
+  'maharagama',
+  'kaduwela',
+  'pettah',
+  'lotus',
+  'green',
+  'red',
+  'clock',
+  'wtc',
+  'fort',
+])
+function detectBiome(p) {
+  const id = String(p?.id || '').toLowerCase()
+  const areaId = String(p?.area || '').toLowerCase()
+  const district = String(p?.district || '').toLowerCase()
+  const name = String(p?.name || '').toLowerCase()
+  if (
+    URBAN_IDS.has(id) ||
+    URBAN_IDS.has(areaId) ||
+    district === 'colombo' ||
+    /\b(colombo|pettah|kollupitiya|bambalapitiya|dehiwala|mount lavinia|kotte|fort)\b/.test(name)
+  ) {
+    return 'urban'
+  }
+  if (['jaffna', 'kilinochchi', 'mannar', 'mullaitivu', 'vavuniya'].includes(district)) return 'northern'
+  if (
+    ['anuradhapura', 'polonnaruwa', 'matale', 'kurunegala', 'puttalam', 'hambantota', 'ampara', 'trincomalee', 'batticaloa'].includes(
+      district,
+    )
+  ) {
+    return 'dry'
+  }
+  if (['nuwara eliya', 'badulla', 'kandy', 'ratnapura', 'kegalle'].includes(district)) return 'hill'
+  if (['galle', 'matara', 'kalutara'].includes(district)) return 'coastal'
+  return 'tropical'
+}
+const URBAN_FACADES = [0x2c596e, 0x4b6472, 0xc9c2b2, 0x3b6e84, 0x8d99a0, 0xd8cdb8]
+const URBAN_TRIMS = [0xe4eaec, 0xf2ece1, 0xcbd5da]
+  const biome = detectBiome(p)
   const water = (x, y) => sea[grid(Math.round(x / 0.36) + 12, Math.round(y / 0.36) + 12)]
   for (let j = 0; j < 24; j++)
     for (let i = 0; i < 24; i++) {
@@ -638,12 +686,23 @@ export function miniature(p, recipes, dem, quick = false) {
         b = point(i + 1, j),
         c = point(i + 1, j + 1),
         d = point(i, j + 1)
+      const landTone = () => {
+        const wave = 0.33 + 0.22 * sin(i * 0.48 + seed) * cos(j * 0.4) + 0.28 * rand()
+        if (biome === 'urban') return blend(0x636c70, 0x9aa09d, wave)
+        if (biome === 'northern') return blend(0xdfd6be, 0xc27b55, wave)
+        if (biome === 'dry') return blend(0xc48b56, 0xa89b52, wave)
+        if (biome === 'hill') return blend(0x4f8c2f, 0x7cb342, wave)
+        if (biome === 'coastal') return blend(0x8bb858, 0x4a8c4e, wave)
+        return blend(0x9fca57, 0x287646, wave)
+      }
       const color = (v) =>
         v[2] < 0.04
           ? blend(0x057e97, 0x45d9c6, 0.27 + 0.42 * rand())
           : v[2] < 0.1
-            ? 0xf7d99b
-            : blend(0x9fca57, 0x287646, 0.33 + 0.22 * sin(i * 0.48 + seed) * cos(j * 0.4) + 0.28 * rand())
+            ? biome === 'urban'
+              ? 0xd6caa8
+              : 0xf7d99b
+            : landTone()
       let blue = [a, b, c, d].filter((v) => v[2] < 0.04).length
       const tone = blue >= 3 ? color([0, 0, 0.012]) : blue > 0 ? 0xf3d699 : color(a)
       quad(a, b, c, d, tone, 1, 0.44)
@@ -732,19 +791,59 @@ export function miniature(p, recipes, dem, quick = false) {
     if (water(x, y) || reserved.some(([a, b, r]) => Math.hypot(a - x, b - y) < r + 0.18)) continue
     let w = clamp(size * 0.00864, 0.19, 0.63),
       z = height(x, y)
-    house(
-      x,
-      y,
-      z - 0.04,
-      w,
-      w * 0.67,
-      0.11 + 0.03 * Math.min(floors, 10) + rand() * 0.28,
-      a / 100,
-      roofs[Math.floor(rand() * 6)],
-    )
+    if (biome === 'urban') {
+      const storyH = 0.22 + 0.075 * Math.min(Math.max(floors || 2, 2), 16) + rand() * 0.38
+      tower(
+        x,
+        y,
+        z - 0.04,
+        w,
+        w * 0.72,
+        storyH,
+        a / 100,
+        URBAN_FACADES[Math.floor(rand() * URBAN_FACADES.length)],
+        URBAN_TRIMS[Math.floor(rand() * URBAN_TRIMS.length)],
+      )
+    } else {
+      house(
+        x,
+        y,
+        z - 0.04,
+        w,
+        w * 0.67,
+        0.11 + 0.03 * Math.min(floors, 10) + rand() * 0.28,
+        a / 100,
+        roofs[Math.floor(rand() * 6)],
+      )
+    }
     reserved.push([x, y, w * 0.51])
   }
-  for (let j = 0; j < 135; j++) {
+  // In urban zones without OSM footprints (e.g. surroundings()), populate skyline blocks instead of a forest.
+  if (biome === 'urban' && buildings.length < 12) {
+    for (let b = 0; b < 34; b++) {
+      const x = (rand() - 0.5) * 7.6,
+        y = (rand() - 0.5) * 7.6,
+        z = height(x, y)
+      if (z < 0.08 || water(x, y) || reserved.some(([u, v, rad]) => Math.hypot(u - x, v - y) < rad + 0.34)) continue
+      const bw = 0.24 + rand() * 0.34,
+        bh = 0.26 + rand() * 0.85
+      tower(
+        x,
+        y,
+        z - 0.04,
+        bw,
+        bw * (0.68 + rand() * 0.28),
+        bh,
+        rand() * 1.57,
+        URBAN_FACADES[b % URBAN_FACADES.length],
+        URBAN_TRIMS[b % URBAN_TRIMS.length],
+      )
+      reserved.push([x, y, bw * 0.6])
+    }
+  }
+  const treeBudget =
+    biome === 'urban' ? 18 : biome === 'northern' ? 36 : biome === 'dry' ? 55 : biome === 'coastal' ? 65 : 95
+  for (let j = 0; j < treeBudget; j++) {
     let x = (rand() - 0.5) * 8.47,
       y = (rand() - 0.5) * 8.47,
       z = height(x, y)
@@ -757,8 +856,9 @@ export function miniature(p, recipes, dem, quick = false) {
       continue
     }
     if (water(x, y) || reserved.some(([u, v, w]) => Math.hypot(u - x, v - y) < w + 0.17)) continue
-    const t = 0.32 + rand() * 0.73
-    if (mask && base < 125 && j % 3 === 0) palm(x, y, z, t * 1.05)
+    const t = biome === 'urban' ? 0.24 + rand() * 0.26 : 0.32 + rand() * 0.73
+    if (biome === 'northern') palmyra(x, y, z, t * 1.15)
+    else if (biome === 'urban' || (mask && base < 125 && j % 3 === 0)) palm(x, y, z, t * 1.05)
     else tree(x, y, z - 0.055, t, leaves[Math.floor(rand() * 7)])
     if (j % 7 === 0) lamp(x, y, z + 0.3)
   }

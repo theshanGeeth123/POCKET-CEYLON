@@ -137,6 +137,31 @@ export function house(x, y, z, w, d, h, a = 0, roof = 0xd24a20, walls = 0xfaf1cc
   for (let i = -1; i < 2; i++)
     box(...point(i * 0.315, 0.51, i ? h * 0.36 : 0), w * 0.13, d * 0.035, i ? h * 0.33 : h * 0.7, 0x233748, a)
 }
+export function tower(x, y, z, w, d, h, a = 0, facade = 0x2a566b, trim = 0xdbe3e6, roof = 0x3b4850) {
+  box(x, y, z, w, d, h, facade, a, roof)
+  const bands = Math.max(1, Math.min(6, Math.floor(h / 0.18)))
+  for (let i = 1; i <= bands; i++) {
+    const hz = (i / (bands + 1)) * h
+    box(x, y, z + hz, w * 1.025, d * 1.025, 0.018, trim, a, trim)
+  }
+  if (h > 0.42) {
+    box(x, y, z + h, w * 0.48, d * 0.48, 0.06, roof, a, trim)
+  }
+}
+export function palmyra(x, y, z, h) {
+  const mast = [x, y, z + h]
+  tube([x, y, z - 0.06], mast, h * 0.042, h * 0.026, 0x6b5344, 6)
+  for (let i = 0; i < 7; i++) {
+    const t = i * (tau / 7) + rnd() * 0.25
+    const r = h * 0.24
+    const tip = [mast[0] + cos(t) * r, mast[1] + sin(t) * r, mast[2] + h * range(-0.04, 0.14)]
+    const sideA = [mast[0] + cos(t - 0.35) * r * 0.6, mast[1] + sin(t - 0.35) * r * 0.6, mast[2] + h * 0.05]
+    const sideB = [mast[0] + cos(t + 0.35) * r * 0.6, mast[1] + sin(t + 0.35) * r * 0.6, mast[2] + h * 0.05]
+    const k = choose([0x477336, 0x5c8740, 0x3b632d])
+    tri(mast, sideA, tip, k)
+    tri(mast, tip, sideB, k)
+  }
+}
 export function palm(x, y, z, h) {
   const a = rnd() * tau,
     r = range(0.05, 0.34) * h

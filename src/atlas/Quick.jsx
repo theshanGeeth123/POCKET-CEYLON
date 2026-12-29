@@ -126,8 +126,12 @@ function TripDetail({ item, close, back }) {
       <div className="pcApply">
         {confirm && <p role="status">{t('Replace the current draft? Saved trips stay on this device.')}</p>}
         <div>
-          {confirm && <button onClick={() => ask(false)}>{t('Cancel')}</button>}
-          <button className="pcGold" disabled={!sc} onClick={start}>
+          {confirm && (
+            <button type="button" className="pc-btn-ghost" onClick={() => ask(false)}>
+              {t('Cancel')}
+            </button>
+          )}
+          <button type="button" className="pcGold" disabled={!sc} onClick={start}>
             {t(confirm ? 'Replace draft' : 'Open in planner')}
             <ArrowRight size={18} />
           </button>
@@ -226,7 +230,7 @@ export default function Quick({ initial, close }) {
             ))}
           </div>
         )}
-        {tab === 'search' && (
+        {!item && tab === 'search' && (
           <div className="qField">
             <Search size={20} />
             <input

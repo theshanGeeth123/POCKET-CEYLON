@@ -1,4 +1,5 @@
 import { AudioGuide } from '../AudioGuide.jsx'
+import PlaceHandoffs from '../components/PlaceHandoffs.jsx'
 import { studyThumb } from './nature.js'
 import { districtIntro } from './districts.js'
 import { inCollection, discoveryOrder, spotlights } from './discovery.js'
@@ -744,18 +745,41 @@ export function Area() {
           {name(selected)} <ArrowRight size={16} />
         </button>
       )}
-      {list.map((p) => (
-        <Row
-          key={p.id}
-          p={p}
-          active={p.id === v.selected}
-          sub={
-            p.kind +
-            ' · ' +
-            (p.km > 4 ? 'Excursion · ' + p.km.toFixed(1) + ' km from centre' : p.visit + ' min')
-          }
-        />
-      ))}
+      {(() => {
+        const curated = list.filter((p) => p.photo || (priority && priority.includes(p.id)))
+        const hideOsm = !v.showAllOsm && !v.q && list.length > 20 && curated.length >= 4
+        const visible = hideOsm ? curated : list
+        return (
+          <>
+            {hideOsm && (
+              <p className="sub" style={{ marginTop: 4 }}>
+                Showing {visible.length} curated local places (hiding {list.length - visible.length} unverified OSM pins).
+              </p>
+            )}
+            {visible.map((p) => (
+              <Row
+                key={p.id}
+                p={p}
+                active={p.id === v.selected}
+                sub={
+                  p.kind +
+                  ' · ' +
+                  (p.km > 4 ? 'Excursion · ' + p.km.toFixed(1) + ' km from centre' : p.visit + ' min')
+                }
+              />
+            ))}
+            {hideOsm && (
+              <Button
+                label={`Show all ${list.length} places (includes unverified OSM pins)`}
+                onClick={() => patch({ showAllOsm: true })}
+              />
+            )}
+            {v.showAllOsm && list.length > 20 && curated.length >= 4 && (
+              <Button label="Show curated local places only" onClick={() => patch({ showAllOsm: false })} />
+            )}
+          </>
+        )
+      })()}
       {!list.length && <p>Try a different filter.</p>}
       {['colombo', 'matara', 'nuwaraeliya'].includes(a.id) && (
         <>
@@ -828,8 +852,20 @@ export function Place() {
       </button>
       <h2 className="placeH">{name(p)}</h2>
       <p className="sub">
-        {p.kind} · Allow {p.visit} min · {p.km > 4 ? 'Nearby excursion' : 'Local stop'}
+        {p.kind} · Allow {p.visit} min ·{' '}
+        {p.km != null
+          ? `${p.km.toFixed(1)} km from ${name(ar)} (~${Math.max(1, Math.round(p.km * 12))} min walk)`
+          : 'Local stop'}
+        {trip.from && get(trip.from) && trip.from !== p.id
+          ? (() => {
+              const dKm = travel(get(trip.from), p) / 1000
+              const walkMin = Math.max(1, Math.round(dKm * 12))
+              const walkStr = walkMin < 60 ? `${walkMin} min` : `${Math.floor(walkMin / 60)}h ${walkMin % 60}m`
+              return ` · ${dKm.toFixed(1)} km from ${get(trip.from).name} (${walkStr} walk)`
+            })()
+          : ''}
       </p>
+      <PlaceHandoffs place={p} />
       {!reachable && (
         <p className="mapWarning">
           {t(

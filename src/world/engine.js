@@ -1,4 +1,5 @@
 import { labelPool, sightFrame, islandSites, detailScale } from '../atlas/zoom.js'
+import { createAdaptivePacer } from '../perf/frameScheduler.js'
 import { bindMapInput } from './input.js'
 import { decode, getRenderer, viewOf, grade } from './render.js'
 import { home, interpolate, shift, dock } from './camera.js'
@@ -45,12 +46,12 @@ export function start(root, cmd, initial) {
   let options = initial,
     cam,
     renderer,
+    pacer = null,
     dirty = true,
     settled = false,
     lastView = 0,
     dead = false,
     raf = 0,
-    last = 0,
     elapsed = 1.83,
     flight = null,
     phase = initial.mood
@@ -279,11 +280,13 @@ export function start(root, cmd, initial) {
     }
   }
   const gleams = Array.from({ length: 120 }, (_, i) => [(i * 3.38447) % 1, (i * 8.237756) % 1, i * 7.33])
-  function effects(V) {
+  function effects(V, fxScale = 1) {
     fx.clearRect(0, 0, w, h)
     const light = smooth(0.7, 1.69, phase)
     fx.globalCompositeOperation = 'lighter'
-    for (const [a, b, t] of gleams) {
+    const gleamLimit = Math.max(24, round(gleams.length * fxScale))
+    for (let gi = 0; gi < gleamLimit; gi++) {
+      const [a, b, t] = gleams[gi]
       const x = w * a,
         y = h * b
       if (a > 0.32 && a < 0.88 && b > 0.15 && b < 0.93) continue
@@ -346,11 +349,19 @@ export function start(root, cmd, initial) {
   function paint(ms) {
     if (dead) return
     raf = requestAnimationFrame(paint)
-    if (!renderer || !w || document.hidden || options.paused) return
+    if (!renderer || !w || document.hidden || options.paused) {
+      pacer?.reset()
+      return
+    }
     const isCpu = renderer.name !== 'WebGL 2'
-    if (ms - last < (isCpu ? 33 : 15) && !dirty) return
-    const delta = clamp((ms - last) * 0.001, 0.001, 0.083)
-    last = ms
+    if (!pacer) pacer = createAdaptivePacer({ isCpu })
+    const isInteracting =
+      Boolean(flight || pressed || abs(spin) > 0.001 || abs(phase - options.mood) > 0.002) ||
+      (options.touring && options.motion)
+    const frame = pacer.beginFrame(ms, { active: isInteracting, dirty })
+    if (!frame.shouldRender) return
+    const delta = frame.dt
+    const drawStart = performance.now()
     if (options.motion) elapsed += delta
     if (flight) {
       const progress = clamp((ms - flight.start) / flight.ms)
@@ -376,12 +387,13 @@ export function start(root, cmd, initial) {
     if (dirty) lastView = ms
     if (!dirty && settled && !options.motion) return
     const moving = flight || pressed || ms - lastView < 148 || (options.touring && options.motion)
-    const dpr = isCpu
+    const baseDpr = isCpu
       ? min(
           moving ? (options.touring ? 1.13 : 0.83) : 1.74,
           Math.sqrt((moving ? (options.touring ? 1280000 : 770000) : 2900000) / (w * h)),
         )
-      : min(2, Math.max(1.25, devicePixelRatio), Math.sqrt(5160000 / (w * h)))
+      : min(2.25, Math.max(1.15, devicePixelRatio || 1), Math.sqrt(5600000 / (w * h)))
+    const dpr = max(0.75, baseDpr * frame.dprScale)
     settled = !moving
     if (dirty) project(V)
     renderer.draw(
@@ -393,7 +405,8 @@ export function start(root, cmd, initial) {
       dpr,
       dirty,
     )
-    effects(V)
+    effects(V, frame.fxScale)
+    pacer.endFrame(performance.now() - drawStart, { active: isInteracting })
     dirty = false
   }
   function reboot() {

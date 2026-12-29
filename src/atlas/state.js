@@ -27,25 +27,97 @@ export const areaPage = (id, zone = 'All', extra = {}) => ({
   scene: !!areas[id],
   ...extra,
 })
-const starts = () => {
-  const [page, id] = location.hash.slice(1).split('/')
-  if (page === 'wonders') return { page, id: id || undefined }
+const VIEW_KEY = 'pc-last-view'
+const VALID_PAGES = new Set([
+  'island',
+  'browse',
+  'trip',
+  'plan',
+  'preview',
+  'area',
+  'place',
+  'guide',
+  'wonders',
+  'privacy',
+  'cookies',
+  'terms',
+  'third-party',
+])
+const path = (v) =>
+  '#' + v.page + (v.id && ['area', 'place', 'wonders', 'guide'].includes(v.page) ? '/' + v.id : '')
+function validView(v) {
+  if (!v || typeof v !== 'object' || !VALID_PAGES.has(v.page)) return false
+  if (v.page === 'area' || v.page === 'guide') return Boolean(areas[v.id]?.id)
+  if (v.page === 'place') return Boolean(get(v.id)?.kind)
+  return true
+}
+function loadSavedView() {
+  try {
+    const raw = sessionStorage.getItem(VIEW_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    if (parsed && validView(parsed.v)) return parsed
+  } catch {}
+  return null
+}
+function saveView(v) {
+  try {
+    if (validView(v)) sessionStorage.setItem(VIEW_KEY, JSON.stringify({ hash: path(v), v }))
+  } catch {}
+}
+const starts = (fromPop = false) => {
+  const hash = typeof location !== 'undefined' ? location.hash : ''
+  const [page, id] = hash.slice(1).split('/')
+  const saved = loadSavedView()
+  if (hash && saved && saved.hash === hash) return saved.v
+  if (!hash && !fromPop && saved) return saved.v
   if (page === 'area' && areas[id]?.id) return areaPage(id)
   if (page === 'place' && get(id)?.kind) return { page, id, scene: true }
-  return { page: ['browse', 'trip', 'plan'].includes(page) ? page : 'island' }
+  if (page === 'guide' && areas[id]?.id) return { page, id }
+  if (page === 'wonders') return id ? { page, id } : { page }
+  return {
+    page: ['island', 'browse', 'trip', 'plan', 'preview', 'privacy', 'cookies', 'terms', 'third-party'].includes(page)
+      ? page
+      : 'island',
+  }
 }
-const path = (v) => '#' + v.page + (v.id && ['area', 'place', 'wonders'].includes(v.page) ? '/' + v.id : '')
+function loadBookmarks(prefix) {
+  const ids = read(prefix + 'bookmarks-v3', null)
+  return Array.isArray(ids)
+    ? [...new Set(ids.filter((id) => typeof id === 'string' && (areas[id] || get(id)?.kind)))]
+    : prefix
+      ? []
+      : migrate(read('bookmarks-v2', read('trip', [])))
+}
+function loadTrips(prefix) {
+  const saved = read(prefix + 'trips-v2', [])
+  return Array.isArray(saved)
+    ? saved.slice(0, 100).flatMap((a) => {
+        try {
+          return [validate(a)]
+        } catch {
+          return []
+        }
+      })
+    : []
+}
+function loadDraft(prefix) {
+  try {
+    const raw = read(prefix + 'draft-v2')
+    const old = validate(raw)
+    if (ordered(old).some((p) => p?.custom) && !Object.hasOwn(raw, 'retainPin')) old.retainPin = true
+    return old
+  } catch {
+    return fresh()
+  }
+}
 export function useSession(say) {
+  const prefix = ''
   const [includePrivate, setIncludePrivate] = useState(false)
   const [v, setV] = useState(starts),
     [sheet, setSheet] = useState(1),
     [lang, setLang] = useState(() => read('lang', 'en'))
-  const [book, setBook] = useState(() => {
-    const ids = read('bookmarks-v3', null)
-    return Array.isArray(ids)
-      ? [...new Set(ids.filter((id) => typeof id === 'string' && (areas[id] || get(id)?.kind)))]
-      : migrate(read('bookmarks-v2', read('trip', [])))
-  })
+  const [book, setBook] = useState(() => loadBookmarks(prefix))
   const activeDraft = useRef(),
     revision = useRef(0)
   const [staging, setStaging] = useState(false)
@@ -55,28 +127,8 @@ export function useSession(say) {
     pending.current = false
     setStaging(false)
   }
-  const [trips, setTrips] = useState(() => {
-    let saved = read('trips-v2', [])
-    return Array.isArray(saved)
-      ? saved.flatMap((a) => {
-          try {
-            return [validate(a)]
-          } catch {
-            return []
-          }
-        })
-      : []
-  })
-  const [t, setT] = useState(() => {
-    try {
-      const old = validate(read('draft-v2'))
-      if (ordered(old).some((p) => p?.custom) && !Object.hasOwn(read('draft-v2'), 'retainPin'))
-        old.retainPin = true
-      return old
-    } catch {
-      return fresh()
-    }
-  })
+  const [trips, setTrips] = useState(() => loadTrips(prefix))
+  const [t, setT] = useState(() => loadDraft(prefix))
   const [previousRoute, setPreviousRoute] = useState(null)
   const [undo, setUndo] = useState(null),
     [available, setAvailable] = useState(true),
@@ -100,9 +152,9 @@ export function useSession(say) {
   currentDraft.current = t.uid
   drafts.current.set(t.uid, t)
   sheetRef.current = sheet
-  // A direct Wonders visit never needs to start the routing worker.
-  const hold = useRef(v.page === 'wonders')
-  if (v.page !== 'wonders') hold.current = false
+  // A direct Home, Wonders, or Legal page visit never needs to start the routing worker.
+  const hold = useRef(['wonders', 'home', 'privacy', 'cookies', 'terms', 'third-party'].includes(v.page))
+  if (!['wonders', 'home', 'privacy', 'cookies', 'terms', 'third-party'].includes(v.page)) hold.current = false
   const deferred = hold.current
   const shape = fingerprint(t),
     route = routeState.shape === shape ? routeState.route : null,
@@ -176,25 +228,41 @@ export function useSession(say) {
         setUndo(null)
         seek(0)
       }
-      show(a?.v || starts(), i, a?.m)
+      show(a?.v || starts(true), i, a?.m)
     }
     window.addEventListener('popstate', pop)
     return () => window.removeEventListener('popstate', pop)
   }, [])
   useEffect(() => {
+    saveView(v)
+  }, [v])
+  useEffect(() => {
     write('lang', lang)
     document.documentElement.lang = lang
   }, [lang])
+  // Re-hydrate user-scoped bookmarks, saved trips, and draft cleanly when switching accounts.
+  const prevPrefix = useRef(prefix)
+  useEffect(() => {
+    if (prevPrefix.current === prefix) return
+    prevPrefix.current = prefix
+    drafts.current.clear()
+    setBook(loadBookmarks(prefix))
+    setTrips(loadTrips(prefix))
+    setT(loadDraft(prefix))
+    setUndo(null)
+  }, [prefix])
   useEffect(() => {
     const ok =
-      write('bookmarks-v3', book) &&
-      write(
-        'bookmarks-v2',
-        book.filter((id) => get(id)?.kind),
-      ) &&
-      write('draft-v2', sanitise(t))
+      write(prefix + 'bookmarks-v3', book) &&
+      (prefix
+        ? true
+        : write(
+            'bookmarks-v2',
+            book.filter((id) => get(id)?.kind),
+          )) &&
+      write(prefix + 'draft-v2', sanitise(t))
     setAvailable(ok)
-  }, [book, t])
+  }, [book, t, prefix])
   useEffect(() => {
     if (deferred) return
     let live = true
@@ -263,7 +331,7 @@ export function useSession(say) {
       last = 0,
       acc = progress
     const run = (ms) => {
-      if (!document.hidden && last && ms - last > 40) {
+      if (!document.hidden && last && ms > last) {
         acc += (Math.min(0.18, (ms - last) / 1000) * speed) / Math.min(80, Math.max(22, sc.elapsed / 330))
         seek(Math.min(1, acc))
         last = ms
@@ -344,9 +412,9 @@ export function useSession(say) {
       )
       a = sanitise(a, keep)
     }
-    const list = [a, ...trips.filter((j) => j.uid !== a.uid)]
+    const list = [a, ...trips.filter((j) => j.uid !== a.uid)].slice(0, 100)
     setTrips(list)
-    if (!write('trips-v2', list)) {
+    if (!write(prefix + 'trips-v2', list)) {
       setAvailable(false)
       say('In memory only. Export a copy.')
     } else say('Trip saved on this device')

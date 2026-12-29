@@ -1,5 +1,5 @@
 import { studyThumb } from './nature.js'
-import { all, get, districtOf, imageFor, credits, near, areas, inArea } from './catalog.js'
+import { all, get, districtOf, imageFor, credits, near, areas, inArea, corridor, travel } from './catalog.js'
 import { ordered, schedule as timetable, clock, duration, dist } from './plans.js'
 import { art } from '../places.js'
 import { calculate } from './service.js'
@@ -33,6 +33,10 @@ const mapUrl = (p) =>
   p.y / 1e5 +
   '/' +
   p.x / 1e5
+const fmtWalk = (km) => {
+  const mins = Math.max(1, Math.round((km / 5) * 60))
+  return mins < 60 ? `${mins} min walk` : `${Math.floor(mins / 60)}h ${mins % 60}m walk`
+}
 function description(p) {
   if (p.redacted)
     return 'The address and pin have been omitted. Use the original trip on your device to find this point.'
@@ -189,7 +193,12 @@ export async function buildGuide({ trip, route, schedule, bookmarks, photos, inc
     return out
   }
   function link(url, x, y, w, h) {
-    if (url?.startsWith('https://')) links.push({ url: new URL(url).href, x, y, w, h })
+    if (!url?.startsWith('https://')) return
+    try {
+      links.push({ url: new URL(url).href, x, y, w, h })
+    } catch {
+      // Skip malformed URLs
+    }
   }
   function photo(asset, x, y, w, h, r = 8) {
     if (!asset) return
@@ -507,9 +516,27 @@ export async function buildGuide({ trip, route, schedule, bookmarks, photos, inc
       leg?.b.gap > 110 ? 'Road ends ' + dist(leg.b.gap) + ' from the pin' : null,
     ].filter(Boolean)
     if (!list && includePrivate && stop?.note?.trim()) notes.push([tag + '  /  ' + p.name, stop.note])
+    const legSummary = leg
+      ? `${dist(leg.meters)} from previous  ·  ${duration(leg.seconds)} ${trip.walk ? 'walk' : 'drive'}  ·  ${fmtWalk(leg.meters / 1000)}`
+      : ''
+    const detailLine = [detail, legSummary].filter(Boolean).join('  ·  ')
+    const aroundStop = !p.redacted
+      ? near(p)
+          .filter((n) => n.id !== p.id && travel(p, n) <= 5000)
+          .slice(0, 3)
+          .map((n) => {
+            const km = travel(p, n) / 1000
+            return `${n.name} (${km.toFixed(1)} km · ${fmtWalk(km)})`
+          })
+          .join('  /  ')
+      : ''
     const h = Math.max(
-      large ? 205 : 145,
-      (large ? 106 : 90) + nameRows.length * 18 + text.length * 14 + (warn.length ? 16 : 0),
+      large ? 215 : 155,
+      (large ? 112 : 96) +
+        nameRows.length * 18 +
+        text.length * 14 +
+        (aroundStop ? 18 : 0) +
+        (warn.length ? 16 : 0),
     )
     if (cursor + h > 781) {
       await finish()
@@ -537,11 +564,15 @@ export async function buildGuide({ trip, route, schedule, bookmarks, photos, inc
       txt(line, 73, y1, fs, deep, 600, true, width)
       y1 += large ? 21 : 18
     }
-    if (detail) txt(detail, 73, y1, 9.3, muted, 700, false, width)
-    y1 += detail ? (large ? 22 : 18) : 0
+    if (detailLine) txt(detailLine, 73, y1, 9.1, muted, 700, false, width)
+    y1 += detailLine ? (large ? 22 : 18) : 0
     for (const line of text) {
       txt(line, 73, y1, 10.5, deep, 500, false, width)
       y1 += 14
+    }
+    if (aroundStop) {
+      txt('Nearby: ' + aroundStop, 73, y1 + 2, 8.8, green, 650, false, width)
+      y1 += 16
     }
     if (warn.length) txt(warn.join('  ·  '), 73, y1 + 1, 9.4, '#96510b', 750, false, width)
     if (!p.redacted) {
@@ -566,6 +597,53 @@ export async function buildGuide({ trip, route, schedule, bookmarks, photos, inc
       }
     }
     cursor += h + 10
+  }
+  // Automatically list top sights along & around the planned route (even for direct A -> B drives)
+  if (!list && !hidden && route?.legs?.length) {
+    const routePts = route.legs.flatMap((l) => l.points)
+    const startPt = entries[0]?.p
+    const includedIds = new Set(entries.map((e) => e.p.id))
+    const along = corridor(routePts, 8000)
+      .filter((s) => s.kind && !includedIds.has(s.id))
+      .sort((a, b) => Number(!!b.photo) - Number(!!a.photo))
+      .slice(0, 8)
+    if (along.length) {
+      if (cursor + 120 > 784) {
+        await finish()
+        section('Places along & around your route')
+      } else {
+        txt('Places along & around your route', 36, cursor + 22, 19, deep, 600, true)
+        cursor += 42
+      }
+      for (const s of along) {
+        const fromStartKm = startPt ? travel(startPt, s) / 1000 : 0
+        // Approximate straight-line distance to nearest sampled route point
+        let offKm = Infinity
+        for (let i = 0; i < routePts.length; i += Math.max(1, Math.floor(routePts.length / 80))) {
+          const [rx, ry] = routePts[i]
+          const d = travel({ x: rx, y: ry }, s) / 1000
+          if (d < offKm) offKm = d
+        }
+        const safeOff = Number.isFinite(offKm) ? offKm : 0.5
+        if (cursor + 48 > 782) {
+          await finish()
+          section('Places along & around your route')
+        }
+        box(36, cursor, 523, 40, white, 8)
+        txt(`${s.name}  ·  ${s.kind}${districtOf(s) ? ' (' + districtOf(s) + ')' : ''}`, 48, cursor + 17, 10.5, deep, 700, false, 498)
+        txt(
+          `${fromStartKm.toFixed(1)} km from start  ·  ${safeOff.toFixed(1)} km off route  ·  ~${fmtWalk(safeOff)} from route`,
+          48,
+          cursor + 32,
+          9.1,
+          green,
+          650,
+          false,
+          498,
+        )
+        cursor += 46
+      }
+    }
   }
   if (notes.length) {
     if (cursor + 80 > 784) {

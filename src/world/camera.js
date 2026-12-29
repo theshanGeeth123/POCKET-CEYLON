@@ -5,11 +5,10 @@ export function layout(w, h, detail = false, quiet = false) {
   const narrow = w < 790,
     portrait = narrow && h > w,
     short = h < 600
-  let cx = 0.63 * w,
-    cy = 0.54 * h,
-    k = min((h - (short ? 94 : 144)) / 16.58, (w * 0.565) / 13.65)
-  if (w > 1780) cx = 0.606 * w
-  if (w < 1090) cx = 0.616 * w
+  let cx = 0.61 * w,
+    cy = 0.53 * h,
+    k = min((h - (short ? 94 : 136)) / 16.2, (w * 0.6) / 13.5)
+  if (w > 1780) cx = 0.595 * w
   if (narrow) {
     if (portrait) {
       const gap = h < 731 ? 144 : 164
@@ -17,9 +16,9 @@ export function layout(w, h, detail = false, quiet = false) {
       cx = 0.5 * w
       cy = (h + gap - 104) * 0.5 + 0.023 * h
     } else {
-      k = min((h - 94) / 16.1, (w * 0.565) / 13.5)
-      cy = 0.565 * h
-      cx = 0.62 * w
+      k = min((h - 94) / 16.1, (w * 0.6) / 13.5)
+      cy = 0.54 * h
+      cx = 0.6 * w
     }
   }
   if (quiet && !detail) {

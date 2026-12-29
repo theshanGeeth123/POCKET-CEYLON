@@ -30,10 +30,16 @@ export function restoreFrame(frame, terrain, base, w, h) {
     pitch: frame.pitch,
   })
   const [u, v] = V.at((frame.east - east) / terrain.unit, (north - frame.north) / terrain.unit)
+  const wx = base.wx ?? 0,
+    wy = base.wy ?? 0
+  const targetX = (frame.east - east) / terrain.unit
+  const targetY = (north - frame.north) / terrain.unit
   return {
     zoom,
     spin: frame.yaw - base.yaw,
     tilt: frame.pitch - base.pitch,
+    tx: targetX - wx,
+    ty: targetY - wy,
     dx: 0.5 - u / w,
     dy: 0.5 - v / h,
   }

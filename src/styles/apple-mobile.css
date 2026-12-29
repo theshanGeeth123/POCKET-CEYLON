@@ -1,0 +1,1170 @@
+/* ==========================================================================
+   Pocket Ceylon — Unified Apple HIG Button, Contrast & Multi-Layout System
+   Single border discipline, WCAG AAA contrast across all modes (tone-0/1/2 + tier-lite),
+   iOS Liquid/Frosted Glass materials, bottom sheets, safe-area insets, and clean z-index stacking.
+   ========================================================================== */
+
+:root {
+  --apple-font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'DM Sans', system-ui, sans-serif;
+  --apple-glass-bg: var(--pc-surface-glass);
+  --apple-glass-elevated: var(--pc-surface-elevated);
+  --apple-hairline: var(--pc-border-subtle);
+  --apple-hairline-strong: var(--pc-border-strong);
+  --apple-specular: var(--pc-specular);
+  --apple-shadow-soft: var(--pc-shadow-control);
+  --apple-shadow-float: var(--pc-shadow-float);
+  --apple-blur: saturate(180%) blur(22px);
+  --apple-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --apple-tap: cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+/* Global viewport stability & crisp rendering */
+html,
+body,
+#root,
+.app {
+  height: 100dvh;
+  overscroll-behavior: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: var(--apple-font-ui);
+}
+
+.mesh,
+.mesh canvas,
+.diorama canvas,
+canvas.land {
+  touch-action: none;
+}
+
+/* Clean Z-Index Stacking Hierarchy
+   lite-map-shell (15) < tools (22) < homeActions (24) < header (40) < tabbar (48) < scrim (55) < mobile-nav (60) */
+header,
+.work header {
+  z-index: 40 !important;
+}
+
+.scrim {
+  z-index: 55 !important;
+}
+
+.mobile-nav {
+  z-index: 60 !important;
+}
+
+/* Accessible focus ring & disabled state */
+:is(button, a.pc-handoff-btn, a.pc-google-btn, select.lang):focus-visible {
+  outline: none !important;
+  box-shadow: var(--pc-focus-ring) !important;
+}
+
+button:disabled,
+button[aria-disabled='true'] {
+  opacity: 0.44 !important;
+  cursor: not-allowed !important;
+  pointer-events: none;
+  transform: none !important;
+}
+
+/* Refined Apple frosted glass surfaces (Tier 2+) */
+html:not(.tier-lite) .glass,
+html:not(.tier-lite) .pc-modal-card,
+html:not(.tier-lite) .pc-header-pill {
+  backdrop-filter: var(--apple-blur);
+  -webkit-backdrop-filter: var(--apple-blur);
+  box-shadow: var(--apple-specular), var(--apple-shadow-soft);
+  border-color: var(--apple-hairline);
+}
+
+html:not(.tier-lite) .drawer,
+html:not(.tier-lite) .help-content,
+html:not(.tier-lite) .mobile-nav {
+  background: var(--pc-surface-elevated);
+  border: 1px solid var(--pc-border-strong);
+  box-shadow: var(--apple-specular), var(--apple-shadow-float);
+}
+
+/* Subtle spring micro-interactions */
+button,
+.pc-header-pill,
+.pc-btn-gold,
+.pc-btn-ghost,
+.pc-btn-secondary,
+.pc-btn-danger,
+.action {
+  transition:
+    transform 0.18s var(--apple-spring),
+    background-color 0.18s var(--apple-tap),
+    border-color 0.18s var(--apple-tap),
+    color 0.16s var(--apple-tap),
+    opacity 0.18s var(--apple-tap);
+}
+
+@media (hover: none) and (pointer: coarse) {
+  button:active,
+  .pc-header-pill:active,
+  .pc-btn-gold:active,
+  .pc-btn-ghost:active,
+  .pc-btn-secondary:active,
+  .action:active {
+    transform: scale(0.96);
+  }
+}
+
+@keyframes appleSheetUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* ==========================================================================
+   1. SEARCH CAPSULE (.quickLaunch) — Desktop & Mobile Unified Apple Maps Pill
+   Fixes: unreadable dark-on-dark "Find places", double inner yellow border,
+          and translate:-50% 0 off-center bug on mobile portrait.
+   ========================================================================== */
+.app .intro .quickLaunch {
+  display: flex;
+  align-items: center;
+  width: min(100%, 372px);
+  margin-top: 20px;
+  padding: 4px;
+  gap: 4px;
+  border-radius: var(--pc-r-pill);
+  background: var(--pc-surface-glass);
+  color: var(--pc-text-primary);
+  border: 1px solid var(--pc-border-strong);
+  box-shadow: var(--apple-specular), var(--apple-shadow-soft);
+}
+
+html:not(.tier-lite) .app .intro .quickLaunch {
+  backdrop-filter: var(--apple-blur);
+  -webkit-backdrop-filter: var(--apple-blur);
+}
+
+.app .intro .quickLaunch button {
+  min-height: 42px;
+  padding: 0 14px;
+  gap: 8px;
+  border: 0 !important;
+  outline: none !important;
+  border-radius: var(--pc-r-pill);
+  background: transparent;
+  color: var(--pc-text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.app .intro .quickLaunch button:focus-visible {
+  outline: none !important;
+  box-shadow: inset 0 0 0 2px var(--pc-gold) !important;
+}
+
+.app .intro .quickLaunch button svg {
+  color: var(--pc-text-secondary);
+  flex-shrink: 0;
+}
+
+.app .intro .quickLaunch button:first-child {
+  flex: 1.3;
+  justify-content: flex-start;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--pc-text-primary) !important;
+}
+
+.app .intro .quickLaunch button:first-child svg {
+  color: var(--pc-text-primary) !important;
+  opacity: 0.88;
+}
+
+.app .intro .quickLaunch button:first-child:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.app .intro .quickLaunch button:first-child:active {
+  background: rgba(255, 255, 255, 0.24);
+  transform: scale(0.985);
+}
+
+.app .intro .quickLaunch button:last-child {
+  flex: 0.9;
+  justify-content: center;
+  background: rgba(255, 207, 106, 0.16);
+  color: var(--pc-gold) !important;
+}
+
+.app .intro .quickLaunch button:last-child svg {
+  color: var(--pc-gold) !important;
+}
+
+.app .intro .quickLaunch button:last-child:hover {
+  background: rgba(255, 207, 106, 0.26);
+  color: #fff3d1 !important;
+}
+
+.app .intro .quickLaunch button:last-child:active {
+  background: rgba(255, 207, 106, 0.34);
+  transform: scale(0.985);
+}
+
+.app .intro .quickLaunch kbd {
+  margin-left: auto;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--pc-border-subtle);
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--pc-gold);
+  font: 600 12px/1.2 var(--apple-font-ui);
+}
+
+/* ==========================================================================
+   2. PRIMARY / SECONDARY / DANGER BUTTONS
+   ========================================================================== */
+.action,
+.pc-btn-gold,
+.pc-btn-ghost,
+.pc-btn-secondary,
+.pc-btn-danger,
+.pcGold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: var(--pc-r-pill);
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.action.yellow,
+.pc-btn-gold,
+.pcGold {
+  background: var(--pc-gold);
+  color: var(--pc-gold-ink);
+  border: 1px solid transparent;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 8px 22px rgba(2, 18, 26, 0.32);
+}
+
+.action.yellow:hover,
+.pc-btn-gold:hover,
+.pcGold:hover {
+  background: var(--pc-gold-hover);
+  color: var(--pc-gold-ink);
+  transform: translateY(-1px);
+}
+
+.action.yellow:active,
+.pc-btn-gold:active,
+.pcGold:active {
+  background: var(--pc-gold-active);
+  transform: scale(0.97);
+}
+
+.action:not(.yellow),
+.pc-btn-ghost,
+.pc-btn-secondary {
+  background: var(--pc-surface-glass);
+  color: var(--pc-text-primary);
+  border: 1px solid var(--pc-border-strong);
+  box-shadow: var(--apple-specular), var(--apple-shadow-soft);
+}
+
+html:not(.tier-lite) .action:not(.yellow),
+html:not(.tier-lite) .pc-btn-ghost,
+html:not(.tier-lite) .pc-btn-secondary {
+  backdrop-filter: var(--apple-blur);
+  -webkit-backdrop-filter: var(--apple-blur);
+}
+
+.action:not(.yellow):hover,
+.pc-btn-ghost:hover,
+.pc-btn-secondary:hover {
+  background: var(--pc-surface-hover);
+  border-color: rgba(255, 207, 106, 0.65);
+  color: var(--pc-text-primary);
+}
+
+.action:not(.yellow):active,
+.pc-btn-ghost:active,
+.pc-btn-secondary:active {
+  background: var(--pc-surface-active);
+  transform: scale(0.97);
+}
+
+.pc-btn-danger {
+  background: var(--pc-danger-bg);
+  color: var(--pc-danger-ink);
+  border: 1px solid var(--pc-danger-border);
+}
+
+.pc-btn-danger:hover {
+  background: rgba(112, 34, 28, 0.94);
+  border-color: rgba(255, 186, 168, 0.72);
+}
+
+/* ==========================================================================
+   3. HEADER PILLS, LANGUAGE SELECT & ICON BUTTONS (Unified Height)
+   ========================================================================== */
+.pc-header-pill,
+header .lang,
+header .icon.help-button,
+header .nav-toggle {
+  height: 38px;
+  min-height: 38px;
+  border-radius: var(--pc-r-pill);
+  border: 1px solid var(--pc-border-strong);
+  background: var(--pc-surface-glass);
+  color: var(--pc-text-primary);
+  box-shadow: var(--apple-specular), 0 6px 18px rgba(1, 16, 24, 0.24);
+}
+
+.pc-header-pill {
+  padding: 0 13px;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+header .lang {
+  padding: 0 10px;
+  min-width: 48px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+header .icon.help-button,
+header .nav-toggle {
+  width: 38px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+}
+
+:is(.pc-header-pill, header .lang, header .icon.help-button, header .nav-toggle):hover {
+  background: var(--pc-surface-hover);
+  border-color: rgba(255, 207, 106, 0.65);
+  color: var(--pc-text-primary);
+}
+
+.pc-header-pill.demo-active,
+.pc-header-pill[aria-pressed='true'] {
+  background: rgba(255, 207, 106, 0.2);
+  border-color: var(--pc-gold);
+  color: var(--pc-gold);
+}
+
+.wide-nav button {
+  color: var(--pc-text-secondary);
+}
+
+.wide-nav button:hover,
+.wide-nav button[aria-current='page'] {
+  color: var(--pc-gold);
+}
+
+/* ==========================================================================
+   4. MAP CONTROLS (.tools, .zoom-set) — Zero Double Borders
+   ========================================================================== */
+.tools .zoom-set {
+  border-radius: var(--pc-r-group);
+  background: var(--pc-surface-glass);
+  border: 1px solid var(--pc-border-strong);
+  box-shadow: var(--apple-specular), var(--apple-shadow-soft);
+  overflow: hidden;
+}
+
+.tools .zoom-set:after {
+  left: 18%;
+  width: 64%;
+  height: 1px;
+  background: var(--pc-border-subtle);
+}
+
+.tools .zoom-set .icon {
+  width: 42px;
+  height: 42px;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent;
+  color: var(--pc-text-primary);
+}
+
+.tools .zoom-set .icon:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--pc-gold);
+}
+
+.tools .glass.icon {
+  width: 42px;
+  height: 42px;
+  border-radius: var(--pc-r-group);
+  background: var(--pc-surface-glass);
+  border: 1px solid var(--pc-border-strong);
+  color: var(--pc-text-primary);
+  box-shadow: var(--apple-specular), var(--apple-shadow-soft);
+}
+
+.tools .glass.icon:hover {
+  background: var(--pc-surface-hover);
+  border-color: rgba(255, 207, 106, 0.65);
+  color: var(--pc-gold);
+}
+
+/* ==========================================================================
+   5. CONTRAST & DOUBLE-BORDER BUG FIXES ACROSS QUICK, PINS, CHIPS & CARDS
+   ========================================================================== */
+/* Fix P0 #4: active .findLinks hover dark-on-dark & .roundQ scrim strip on hover */
+.pcQuick .findLinks button[aria-pressed='true']:hover {
+  background-color: var(--pc-gold-hover) !important;
+  color: var(--pc-gold-ink) !important;
+}
+
+.pcQuick .roundQ {
+  background: rgba(4, 34, 44, 0.78);
+  color: var(--pc-text-primary);
+  border: 1px solid var(--pc-border-strong);
+}
+
+.pcQuick .roundQ:hover {
+  background-color: rgba(6, 48, 60, 0.94) !important;
+  border-color: var(--pc-gold);
+  color: var(--pc-gold);
+}
+
+.pcQuick .pcTabs button[aria-pressed='true'] {
+  background: rgba(255, 207, 106, 0.18);
+  color: var(--pc-gold);
+  border-color: rgba(255, 207, 106, 0.45);
+}
+
+.pcQuick .qEmpty button {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--pc-r-pill);
+  border: 1px solid var(--pc-border-strong);
+  background: var(--pc-surface-glass);
+  color: var(--pc-text-primary);
+  font-weight: 600;
+}
+
+/* Fix P0 #5: bookmarked 3D island pin badge (.pin.chosen span b) & hover contrast */
+.pin.chosen > span b {
+  background: var(--pc-gold) !important;
+  color: var(--pc-gold-ink) !important;
+  font-weight: 700;
+}
+
+.pin:is(:hover, :focus-visible) > span b {
+  background: rgba(6, 36, 43, 0.22) !important;
+  color: var(--pc-gold-ink) !important;
+}
+
+/* Fix P1 #10: eliminate double yellow outline on active .railCards */
+.railCards article.active {
+  outline: none !important;
+}
+
+/* Chips & Filter Pills */
+.filters button,
+.chipbar button,
+.pc-tab-chip,
+.qPills button {
+  min-height: 36px;
+  padding: 6px 13px;
+  border-radius: var(--pc-r-pill);
+  border: 1px solid var(--pc-border-subtle);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--pc-text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+:is(.filters button, .chipbar button, .pc-tab-chip, .qPills button):hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: var(--pc-border-strong);
+  color: var(--pc-text-primary);
+}
+
+:is(.filters button, .chipbar button, .qPills button)[aria-pressed='true'],
+.pc-tab-chip.active,
+.pc-tab-chip[aria-selected='true'] {
+  background: var(--pc-gold);
+  border-color: var(--pc-gold);
+  color: var(--pc-gold-ink);
+  font-weight: 700;
+}
+
+/* Story Drawer Controls */
+.drawer.story .story-bar button,
+.drawer.story .steps .icon:not(.playback) {
+  background: var(--pc-surface-glass);
+  border: 1px solid var(--pc-border-strong);
+  color: var(--pc-text-primary);
+}
+
+.drawer.story .story-bar button:hover,
+.drawer.story .steps .icon:not(.playback):hover {
+  background: var(--pc-surface-hover);
+  border-color: rgba(255, 207, 106, 0.65);
+  color: var(--pc-gold);
+}
+
+.drawer.story .steps .playback {
+  background: var(--pc-gold);
+  color: var(--pc-gold-ink);
+  border: 1px solid transparent;
+}
+
+.drawer.story .add-trip[aria-pressed='true'] {
+  background: rgba(255, 207, 106, 0.18);
+  border-color: var(--pc-gold);
+  color: var(--pc-gold);
+}
+
+/* Modals & Lite Map Buttons */
+.pc-icon-btn,
+.help-content .icon {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--pc-r-pill);
+  border: 1px solid var(--pc-border-subtle);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--pc-text-primary);
+  display: inline-grid;
+  place-items: center;
+}
+
+.pc-icon-btn:hover,
+.help-content .icon:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: var(--pc-border-strong);
+}
+
+.pc-google-btn {
+  border-radius: var(--pc-r-pill);
+  background: #ffffff;
+  color: #111827;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.pc-google-btn:hover {
+  background: #f1f5f9;
+}
+
+.pc-nearby-row,
+.pc-persona-card {
+  border-radius: 14px;
+  border: 1px solid var(--pc-border-subtle);
+  background: rgba(4, 30, 38, 0.78);
+  color: var(--pc-text-primary);
+}
+
+.pc-nearby-row:hover,
+.pc-persona-card:hover,
+.pc-persona-card.active {
+  border-color: var(--pc-gold);
+  background: var(--pc-surface-2);
+}
+
+.lite-3d-btn {
+  min-height: 40px;
+  padding: 0 15px;
+  border-radius: var(--pc-r-pill);
+  border: 1px solid var(--pc-gold);
+  background: rgba(255, 207, 106, 0.16);
+  color: var(--pc-gold);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.lite-3d-btn:hover {
+  background: var(--pc-gold);
+  color: var(--pc-gold-ink);
+}
+
+.lite-pin-chip {
+  border-radius: 14px;
+  border: 1px solid var(--pc-border-subtle);
+  background: var(--pc-surface-1);
+  color: var(--pc-text-primary);
+}
+
+.lite-pin-chip small {
+  color: var(--pc-text-muted);
+}
+
+.lite-pin-chip:hover,
+.lite-pin-chip.active {
+  border-color: var(--pc-gold);
+  background: var(--pc-surface-2);
+}
+
+/* ==========================================================================
+   MOBILE PORTRAIT & SMALL SCREENS (<= 789px — unified breakpoint, zero dead zone)
+   ========================================================================== */
+@media (max-width: 789px) {
+  :root {
+    --header: 56px;
+    --gutter: 14px;
+  }
+
+  .pc-hide-mobile {
+    display: none !important;
+  }
+
+  /* Prevent iOS Safari auto-zoom on input focus */
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  /* Fix P0 #9: single safe-area-inset-top, full-bleed top bar */
+  header {
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    height: calc(56px + env(safe-area-inset-top, 0px)) !important;
+    padding: env(safe-area-inset-top, 0px) 14px 0 !important;
+    background: linear-gradient(180deg, rgba(3, 28, 36, 0.78) 0%, rgba(3, 28, 36, 0) 100%);
+    border-bottom: none !important;
+  }
+
+  header .brand {
+    gap: 7px !important;
+    min-height: 40px;
+    padding: 4px 12px 4px 8px;
+    border-radius: var(--pc-r-pill);
+    background: var(--pc-surface-glass);
+    border: 1px solid var(--pc-border-subtle);
+    box-shadow: var(--apple-specular);
+  }
+
+  html:not(.tier-lite) header .brand {
+    backdrop-filter: var(--apple-blur);
+    -webkit-backdrop-filter: var(--apple-blur);
+  }
+
+  header .brand svg {
+    width: 22px !important;
+    height: 22px !important;
+  }
+
+  header .brand span {
+    font-family: var(--apple-font-ui) !important;
+    font-size: 14.5px !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.02em !important;
+  }
+
+  header .right {
+    gap: 8px !important;
+  }
+
+  header .pc-header-pill,
+  header .nav-toggle {
+    width: 42px !important;
+    height: 42px !important;
+    min-width: 42px !important;
+    min-height: 42px !important;
+    padding: 0 !important;
+    border-radius: var(--pc-r-pill) !important;
+    margin-right: 0 !important;
+  }
+
+  header .pc-header-pill span {
+    display: none;
+  }
+
+  /* Minimalist Explore Hero */
+  .app .intro {
+    top: calc(62px + env(safe-area-inset-top, 0px)) !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 14px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    pointer-events: none;
+  }
+
+  .app .intro > * {
+    pointer-events: auto;
+  }
+
+  .app .intro h1 {
+    position: static !important;
+    font-size: clamp(24px, 6.8vw, 32px) !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.03em !important;
+    line-height: 1.08 !important;
+    margin: 0 0 10px !important;
+    text-shadow: 0 2px 16px rgba(2, 22, 30, 0.55);
+    pointer-events: none;
+  }
+
+  .app .intro .eyebrow,
+  .app .intro p,
+  .app .intro .quickLaunch kbd {
+    display: none !important;
+  }
+
+  /* Fix P0 #1, #2, #3: Centered, high-contrast, single-border search capsule */
+  .app .intro .quickLaunch {
+    position: static !important;
+    left: auto !important;
+    top: auto !important;
+    translate: none !important;
+    transform: none !important;
+    width: min(100%, 368px) !important;
+    margin: 0 auto !important;
+  }
+
+  /* Floating primary action pills above iOS tab bar */
+  .app .intro .homeActions {
+    position: fixed !important;
+    left: 12px !important;
+    right: 12px !important;
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px !important;
+    max-width: 396px;
+    margin: 0 auto !important;
+    z-index: 24 !important;
+  }
+
+  .app .intro .homeActions .action {
+    min-height: 44px !important;
+    padding: 0 12px !important;
+    font-size: 13.5px !important;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Fix P0 #2 (QA Lead): Restore .tools & .rose visibility on mobile portrait */
+  .app:not(.work):not(.busy) .tools {
+    display: flex !important;
+    position: fixed !important;
+    right: 12px !important;
+    top: auto !important;
+    bottom: calc(140px + env(safe-area-inset-bottom, 0px)) !important;
+    transform: none !important;
+    gap: 8px !important;
+    z-index: 22;
+  }
+
+  .app:not(.work) .tools .zoom-set .icon,
+  .app:not(.work) .tools .glass.icon:not(.marker):not(.expand) {
+    display: inline-grid !important;
+    place-items: center;
+    width: 42px !important;
+    height: 42px !important;
+  }
+
+  .app:not(.work):not(.busy) .rose {
+    display: block !important;
+    left: 10px !important;
+    right: auto !important;
+    bottom: calc(136px + env(safe-area-inset-bottom, 0px)) !important;
+    transform: none !important;
+  }
+
+  .app:not(.work) .rose svg {
+    width: 52px !important;
+    height: 52px !important;
+  }
+
+  /* Fix P0 #6 & #7: Keep "Places in view" & Audio Guide clear of tab bar & homeActions */
+  .mapPlaces.homePlaces:not([hidden]) {
+    bottom: calc(138px + env(safe-area-inset-bottom, 0px)) !important;
+    left: 12px !important;
+    z-index: 23 !important;
+    min-height: 40px;
+  }
+
+  .pc-listen {
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* Floating iOS Liquid-Glass Bottom Tab Bar */
+  .pc-mobile-tabbar {
+    position: fixed !important;
+    left: 12px !important;
+    right: 12px !important;
+    bottom: max(10px, env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 48 !important;
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    padding: 5px !important;
+    border-radius: var(--pc-r-sheet) !important;
+    background: var(--pc-surface-elevated) !important;
+    border: 1px solid var(--pc-border-strong) !important;
+    box-shadow: var(--apple-specular), var(--apple-shadow-float) !important;
+  }
+
+  html:not(.tier-lite) .pc-mobile-tabbar {
+    backdrop-filter: saturate(190%) blur(26px) !important;
+    -webkit-backdrop-filter: saturate(190%) blur(26px) !important;
+  }
+
+  .pc-mobile-tabbar button {
+    position: relative;
+    min-height: 48px !important;
+    padding: 4px 2px !important;
+    border: 0 !important;
+    border-radius: 21px !important;
+    gap: 2px !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.01em;
+    color: var(--pc-text-secondary) !important;
+    background: transparent !important;
+  }
+
+  .pc-mobile-tabbar button svg {
+    width: 19px;
+    height: 19px;
+    stroke-width: 1.9;
+  }
+
+  .pc-mobile-tabbar button:hover {
+    color: var(--pc-text-primary) !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+  }
+
+  .pc-mobile-tabbar button[aria-current='page'] {
+    color: var(--pc-gold) !important;
+    background: rgba(255, 207, 106, 0.16) !important;
+    box-shadow: inset 0 0.5px 0 rgba(255, 207, 106, 0.35);
+  }
+
+  /* Fix P1 #19: Badge expands rightward so 2+ digits never cover Bookmark icon */
+  .pc-tab-badge {
+    position: absolute;
+    top: 4px;
+    left: calc(50% + 6px);
+    right: auto;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--pc-gold);
+    color: var(--pc-gold-ink);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+  }
+
+  /* Apple-style iOS Bottom Sheets for Custom Modals & Help (Scoped! Never breaks pcQuick/sightBrowser) */
+  .pc-modal-backdrop {
+    align-items: flex-end !important;
+    padding: 0 !important;
+    background: rgba(2, 16, 22, 0.58) !important;
+  }
+
+  html:not(.tier-lite) .pc-modal-backdrop {
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+
+  .pc-modal-card {
+    position: relative;
+    max-width: 100% !important;
+    width: 100% !important;
+    border-radius: var(--pc-r-sheet) var(--pc-r-sheet) 0 0 !important;
+    padding: 22px 18px calc(22px + env(safe-area-inset-bottom, 0px)) !important;
+    max-height: 88dvh !important;
+    animation: appleSheetUp 0.32s var(--apple-spring) both;
+    border-bottom: none !important;
+  }
+
+  .pc-modal-card::before,
+  .drawer.story::before,
+  dialog .help-content::before {
+    content: '';
+    display: block;
+    width: 38px;
+    height: 4.5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.32);
+    margin: -10px auto 14px;
+  }
+
+  /* Fix P0 #8: scope dialog sheet styling strictly to Help dialog */
+  dialog:has(.help-content) {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: auto 0 0 0 !important;
+  }
+
+  dialog .help-content {
+    width: 100% !important;
+    max-width: 100% !important;
+    border-radius: var(--pc-r-sheet) var(--pc-r-sheet) 0 0 !important;
+    padding: 22px 18px calc(20px + env(safe-area-inset-bottom, 0px)) !important;
+    max-height: 88dvh !important;
+    animation: appleSheetUp 0.32s var(--apple-spring) both;
+  }
+
+  /* Story drawer as native iOS sheet + Fix P1 #18 thumbnail alignment */
+  .drawer.story {
+    border-radius: var(--pc-r-sheet) var(--pc-r-sheet) 0 0 !important;
+    padding-top: 14px;
+    animation: appleSheetUp 0.34s var(--apple-spring) both;
+  }
+
+  .drawer.story::before {
+    margin: -4px auto 6px;
+  }
+
+  .drawer.story .card-image {
+    top: 26px !important;
+  }
+
+  /* iOS Grouped Popover Menu (.mobile-nav) */
+  .mobile-nav {
+    right: 12px !important;
+    top: calc(62px + env(safe-area-inset-top, 0px)) !important;
+    width: min(296px, calc(100vw - 24px)) !important;
+    border-radius: 20px !important;
+    padding: 6px 0 !important;
+    max-height: calc(100dvh - 150px) !important;
+    background: var(--pc-surface-elevated) !important;
+    border: 1px solid var(--pc-border-strong) !important;
+    animation: appleSheetUp 0.24s var(--apple-spring) both;
+  }
+
+  .mobile-nav button {
+    min-height: 46px;
+    padding: 12px 16px !important;
+    font-size: 15px !important;
+    font-weight: 500;
+    color: var(--pc-text-primary);
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .mobile-nav button:hover,
+  .mobile-nav button:active {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .mobile-nav button[aria-current='page'] {
+    color: var(--pc-gold);
+  }
+
+  .mobile-nav button + button,
+  .mobile-nav .pc-mobile-lang-row {
+    border-top: 0.5px solid var(--pc-border-subtle) !important;
+  }
+
+  .mobile-nav .pc-mobile-lang-row {
+    min-height: 46px;
+    padding: 8px 16px !important;
+    font-size: 15px;
+  }
+
+  /* Toast notices float cleanly above the bottom tab bar */
+  .notice {
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+    padding: 11px 18px !important;
+    font-size: 13.5px !important;
+    border-radius: var(--pc-r-pill) !important;
+    box-shadow: var(--apple-specular), var(--apple-shadow-soft) !important;
+  }
+
+  /* Desk / Atlas Sheets clear the floating bottom tab bar cleanly */
+  .desk.sheet0 {
+    --bottom: max(28%, 184px) !important;
+  }
+
+  .work .sheet,
+  .work .body-scroll {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* 2D Lite Island Map mobile polish */
+  .lite-map-shell {
+    padding: calc(66px + env(safe-area-inset-top, 0px)) 14px calc(92px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  .lite-map-canvas {
+    grid-template-columns: 1fr !important;
+    gap: 14px !important;
+  }
+
+  .lite-island-svg {
+    max-height: 44dvh !important;
+  }
+
+  .lite-pin-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .lite-pin-chip {
+    min-height: 54px;
+    border-radius: 16px !important;
+    padding: 11px 12px !important;
+  }
+
+  /* Mobile touch target upgrades (P2) */
+  .pc-icon-btn,
+  .closeX {
+    min-width: 40px !important;
+    min-height: 40px !important;
+  }
+}
+
+/* ==========================================================================
+   COMPACT PHONES (<= 390px) — iPhone SE / Mini Ergonomics
+   ========================================================================== */
+@media (max-width: 390px) {
+  .app .intro h1 {
+    font-size: 23px !important;
+    margin-bottom: 8px !important;
+  }
+
+  .app .intro .homeActions .action {
+    font-size: 12px !important;
+    padding: 0 9px !important;
+    gap: 5px !important;
+  }
+
+  .pc-mobile-tabbar {
+    left: 8px !important;
+    right: 8px !important;
+  }
+
+  .pc-mobile-tabbar button {
+    font-size: 10px !important;
+  }
+}
+
+/* ==========================================================================
+   MOBILE LANDSCAPE (short height <= 520px) — Maximize Map Canvas
+   ========================================================================== */
+@media (max-height: 520px) and (orientation: landscape) {
+  .pc-mobile-tabbar {
+    display: none !important;
+  }
+
+  .app .intro {
+    top: 64px !important;
+    left: 16px !important;
+    right: auto !important;
+    transform: none !important;
+    width: min(310px, 44vw) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    text-align: left !important;
+  }
+
+  .app .intro h1 {
+    font-size: 22px !important;
+    margin: 0 0 8px !important;
+  }
+
+  .app .intro .quickLaunch {
+    position: static !important;
+    translate: none !important;
+    transform: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+  }
+
+  .app .intro .homeActions {
+    position: static !important;
+    display: grid !important;
+    margin-top: 10px !important;
+    width: 100% !important;
+    max-width: none !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px !important;
+  }
+
+  .app:not(.work) .tools {
+    display: flex !important;
+    top: auto !important;
+    bottom: 12px !important;
+    right: 12px !important;
+    transform: none !important;
+    gap: 6px !important;
+  }
+
+  .app:not(.work) .tools .zoom-set .icon,
+  .app:not(.work) .tools .glass.icon {
+    width: 34px !important;
+    height: 34px !important;
+  }
+
+  .app:not(.work) .rose {
+    display: none !important;
+  }
+
+  .pc-modal-backdrop {
+    align-items: center !important;
+    padding: 12px !important;
+  }
+
+  .pc-modal-card,
+  dialog .help-content {
+    max-width: 520px !important;
+    border-radius: 22px !important;
+    max-height: 92dvh !important;
+  }
+
+  .pc-modal-card::before,
+  dialog .help-content::before {
+    display: none !important;
+  }
+}
+
+/* ==========================================================================
+   TABLET & FOLDABLE LAYOUTS (790px – 1080px) — iPadOS Apple Maps Style
+   ========================================================================== */
+@media (min-width: 790px) and (max-width: 1080px) {
+  header {
+    padding: 0 20px;
+  }
+
+  .wide-nav {
+    gap: 12px;
+  }
+
+  .drawer {
+    width: clamp(320px, 38vw, 390px);
+    left: 18px;
+    border-radius: 24px;
+  }
+
+  .lite-map-canvas {
+    grid-template-columns: minmax(260px, 340px) 1fr;
+  }
+}

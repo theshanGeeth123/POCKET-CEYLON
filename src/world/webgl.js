@@ -91,6 +91,11 @@ export function gpu(canvas, context, mesh) {
       scene.traverse((o) => o.geometry?.dispose())
       material.dispose()
       renderer.dispose()
+      try {
+        renderer.forceContextLoss()
+      } catch {
+        // Ignore if context is already lost
+      }
     },
   }
 }

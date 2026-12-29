@@ -273,10 +273,7 @@ for (const p of sights)
   ])
 fs.writeFileSync(
   'reports/places.csv',
-  '\ufeff' +
-    csv
-      .map((row) => row.map((v) => '"' + String(v ?? '').replaceAll('"', '""') + '"').join(','))
-      .join('\r\n'),
+  '\ufeff' + csv.map((row) => row.map((v) => csvCell(v)).join(',')).join('\r\n'),
 )
 const rows = Object.entries(credits).map(([id, [subject, file, author, lic, url, page]]) =>
   [

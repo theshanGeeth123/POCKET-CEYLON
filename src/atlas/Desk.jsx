@@ -227,6 +227,38 @@ export default function Desk() {
   const previousMap = view.current.map || memory.map
   const savedBoard = view.current.relief || memory.relief
   const previousBoard = savedBoard?.identity === cameraKey ? savedBoard : null
+  const [gpsFix, setGpsFix] = useState(null)
+  const [gpsBusy, setGpsBusy] = useState(false)
+  function requestNearMe() {
+    if (!navigator?.geolocation) {
+      say('Geolocation is unavailable on this browser.')
+      return
+    }
+    setGpsBusy(true)
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setGpsBusy(false)
+        const lat = pos.coords.latitude,
+          lon = pos.coords.longitude
+        if (lat < 5.7 || lat > 10.1 || lon < 79.4 || lon > 82.1) {
+          say('Your location appears outside Sri Lanka.')
+          return
+        }
+        // Ephemeral in-memory fix only (never persisted to localStorage)
+        setGpsFix({
+          x: Math.round(lon * 100000),
+          y: Math.round(lat * 100000),
+          accuracy: Math.round(pos.coords.accuracy || 50),
+        })
+        say('Showing your current location on map (not saved).')
+      },
+      () => {
+        setGpsBusy(false)
+        say('Location permission denied or timed out.')
+      },
+      { enableHighAccuracy: false, maximumAge: 30000, timeout: 8000 },
+    )
+  }
   const mapProps = {
     planKey:
       v.page === 'plan' && trip.from && trip.to
@@ -260,7 +292,7 @@ export default function Desk() {
     boundaries: !route && !isArea && !isPlace && v.page !== 'guide' && markers.length > 40,
     district: v.page === 'browse' ? v.d : null,
     onDistrict: v.page === 'browse' ? (d) => patch({ d, pr: '' }) : undefined,
-    fix: null,
+    fix: gpsFix,
     dark: mode === 2,
     detail,
     onPick: onMap,
@@ -422,7 +454,9 @@ export default function Desk() {
               {!island && !preview && (
                 <div className="insetMap">
                   <button onClick={changeScene} aria-label={proposed ? 'Proposed route' : 'Open local map'}>
-                    <MapView {...mapProps} mini initialView={null} onView={undefined} />
+                    {!document.documentElement.classList.contains('tier-lite') && (
+                      <MapView {...mapProps} mini initialView={null} onView={undefined} />
+                    )}
                     <span className={proposed ? 'insetCaption' : ''}>
                       <MapIcon size={14} />
                       {t(proposed ? 'Proposed route' : 'Map')}
@@ -464,6 +498,19 @@ export default function Desk() {
               <MapIcon size={16} />
               <span>{t('Road map')}</span>
             </button>
+            {!scene && (
+              <button
+                type="button"
+                aria-pressed={!!gpsFix}
+                disabled={gpsBusy}
+                onClick={requestNearMe}
+                aria-label="Near me (opt-in GPS)"
+                title="Show your current location on the map (ephemeral, never saved)"
+              >
+                <Compass size={16} />
+                <span>{gpsBusy ? 'Locating…' : gpsFix ? 'Near me ●' : 'Near me'}</span>
+              </button>
+            )}
             {q && (
               <button
                 aria-pressed={!!(scene && !overview)}
